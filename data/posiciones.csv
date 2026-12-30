@@ -1,0 +1,22 @@
+cuenta,ticker,nombre,tipo,fecha_compra,cantidad,costo_total_usd,precio_compra
+Cuenta 1,AXP,AXP,Acción,2026-01-15,10,1500,150
+Cuenta 2,AMGN,AMGN,Acción,2026-02-15,10,1500,150
+Cuenta 1,BA,BA,Acción,2026-03-15,10,1500,150
+Cuenta 2,CAT,CAT,Acción,2026-04-15,10,1500,150
+Cuenta 1,CRM,CRM,Acción,2026-05-15,10,1500,150
+Cuenta 2,CVX,CVX,Acción,2026-06-15,10,1500,150
+Cuenta 1,DIS,DIS,Acción,2026-07-15,10,1500,150
+Cuenta 2,GS,GS,Acción,2026-08-15,10,1500,150
+Cuenta 1,HD,HD,Acción,2026-09-15,10,1500,150
+Cuenta 2,HON,HON,Acción,2026-01-15,10,1500,150
+Cuenta 1,IBM,IBM,Acción,2026-02-15,10,1500,150
+Cuenta 2,JNJ,JNJ,Acción,2026-03-15,10,1500,150
+Cuenta 1,KO,KO,Acción,2026-04-15,10,1500,150
+Cuenta 2,MMM,MMM,Acción,2026-05-15,10,1500,150
+Cuenta 1,MRK,MRK,Acción,2026-06-15,10,1500,150
+Cuenta 2,NKE,NKE,Acción,2026-07-15,10,1500,150
+Cuenta 1,PG,PG,Acción,2026-08-15,10,1500,150
+Cuenta 2,TRV,TRV,Acción,2026-09-15,10,1500,150
+Cuenta 1,VZ,VZ,Acción,2026-01-15,10,1500,150
+Cuenta 2,WMT,WMT,Acción,2026-02-15,10,1500,150
+Cuenta 1,VTI,VTI,ETF,2026-03-16,10,3000,300

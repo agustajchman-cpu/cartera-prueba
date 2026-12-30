@@ -1,0 +1,286 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+  :root { --ink:#14213D; --mute:#6B7689; --line:#DCE1E8; --gain:#0F8B6D; --loss:#D64550; --amber:#C77D0A; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; padding:0; background:#fff; font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif; color:var(--ink); }
+  .wrap { border:1px solid var(--line); background:#fff; }
+  .bar { display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; padding:7px 10px; border-bottom:1px solid var(--line); background:#F8F9FB; }
+  .grp { display:flex; gap:2px; align-items:center; flex-wrap:wrap; }
+  .grp .lbl { font-size:11px; color:var(--mute); margin-right:4px; }
+  button, select { font: inherit; font-size:12.5px; color:var(--ink); background:#fff; border:1px solid var(--line); border-radius:5px; padding:4px 8px; cursor:pointer; }
+  button:hover { background:#EEF1F5; }
+  button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .rng button { border-color:transparent; background:transparent; padding:4px 7px; font-weight:600; }
+  .rng button:hover { background:#E6EAF0; }
+  .rng button.on { background:#E6EAF0; color:var(--ink); border-color:transparent; box-shadow: inset 0 -2px 0 var(--ink); border-radius:3px; }
+  .bar.bajo { border-bottom:none; border-top:1px solid var(--line); }
+  .chip { padding:3px 8px; font-size:12px; border-radius:12px; }
+  .main { position:relative; display:flex; }
+  .tools { display:flex; flex-direction:column; gap:4px; padding:8px 6px; border-right:1px solid var(--line); background:#F8F9FB; width:46px; }
+  .tools button { width:34px; height:34px; padding:0; font-size:16px; line-height:1; display:flex; align-items:center; justify-content:center; }
+  .tools .sep { height:1px; background:var(--line); margin:3px 0; }
+  #chart { position:relative; flex:1; min-width:0; height:__ALTO__px; }
+  #over { position:absolute; left:0; top:0; pointer-events:none; z-index:5; }
+  #leyenda { position:absolute; left:10px; top:6px; z-index:6; font-size:12px; pointer-events:none; background:rgba(255,255,255,.78); padding:2px 6px; border-radius:4px; font-variant-numeric:tabular-nums; }
+  #leyenda b { font-weight:700; } .g { color:var(--gain); } .r { color:var(--loss); }
+  .pie { padding:5px 10px; font-size:11.5px; color:var(--mute); border-top:1px solid var(--line); }
+  .sinseñal { padding:40px; text-align:center; color:var(--mute); }
+</style></head>
+<body>
+<div class="wrap">
+  <div class="bar">
+    <div class="grp"><span class="lbl">Gráfico</span><select id="tipo"><option>Velas</option><option>Barras</option><option>Línea</option><option>Área</option></select>
+      <button id="log" title="Escala logarítmica: muestra los cambios en %">Log</button></div>
+    <div class="grp" id="chips"></div>
+  </div>
+  <div class="main">
+    <div class="tools" id="tools">
+      <button data-t="cursor" title="Cursor (sin dibujar)" class="on">✥</button>
+      <button data-t="trend" title="Línea de tendencia: dos clics">╱</button>
+      <button data-t="horiz" title="Línea horizontal: un clic">―</button>
+      <button data-t="rect" title="Rectángulo: dos clics">▭</button>
+      <button data-t="fib" title="Fibonacci: dos clics (de un extremo al otro)">Fib</button>
+      <div class="sep"></div>
+      <button id="deshacer" title="Borrar el último dibujo">↶</button>
+      <button id="borrar" title="Borrar todos los dibujos">🗑</button>
+    </div>
+    <div id="chart"><canvas id="over"></canvas><div id="leyenda"></div></div>
+  </div>
+  <div class="bar bajo"><div class="grp rng" id="rangos"></div><span class="lbl" style="font-size:11px;color:#6B7689">Período de historia a mostrar (la vela se elige arriba de este cuadro)</span></div>
+  <div class="pie" id="pie"></div>
+</div>
+<script>/*LW*/</script>
+<script>
+const D = /*DATA*/;
+(function () {
+  const L = LightweightCharts;
+  const $ = (id) => document.getElementById(id);
+  const cont = $('chart');
+  if (!D.velas.length) { cont.innerHTML = '<div class="sinseñal">No hay datos para este intervalo. Probá con «Día».</div>'; return; }
+  const DIB = '#D6336C', INK = '#14213D', GAIN = '#0F8B6D', LOSS = '#D64550', AMBER = '#C77D0A', MUTE = '#6B7689';
+  const chart = L.createChart(cont, {
+    autoSize: true,
+    layout: { background: { type: 'solid', color: '#ffffff' }, textColor: INK, fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif", fontSize: 12, panes: { separatorColor: '#DCE1E8' } },
+    grid: { vertLines: { color: '#F0F2F6' }, horzLines: { color: '#EEF1F5' } },
+    crosshair: { mode: 0, vertLine: { color: MUTE, style: 3, labelBackgroundColor: INK }, horzLine: { color: MUTE, style: 3, labelBackgroundColor: INK } },
+    rightPriceScale: { borderColor: '#DCE1E8', scaleMargins: { top: 0.08, bottom: 0.08 } },
+    timeScale: { borderColor: '#DCE1E8', timeVisible: D.intradia, secondsVisible: false, rightOffset: 6, minBarSpacing: 0.4 },
+    localization: { locale: 'es-AR' },
+    handleScale: { axisPressedMouseMove: true, mouseWheel: true, pinch: true },
+    handleScroll: { mouseWheel: false, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
+    kineticScroll: { mouse: false, touch: true },
+  });
+  let main = null, tipoActual = 'Velas', logOn = false;
+  const ind = {};          // series de indicadores
+  const lineasPrecio = []; // líneas de precio (compra, soportes)
+
+  // ---------- serie principal ----------
+  function crearMain(tipo) {
+    if (main) chart.removeSeries(main);
+    tipoActual = tipo;
+    const pf = { type: 'price', precision: 2, minMove: 0.01 };
+    if (tipo === 'Velas') {
+      main = chart.addSeries(L.CandlestickSeries, { upColor: GAIN, downColor: LOSS, borderUpColor: GAIN, borderDownColor: LOSS, wickUpColor: GAIN, wickDownColor: LOSS, priceFormat: pf }, 0);
+      main.setData(D.velas);
+    } else if (tipo === 'Barras') {
+      main = chart.addSeries(L.BarSeries, { upColor: GAIN, downColor: LOSS, priceFormat: pf }, 0);
+      main.setData(D.velas);
+    } else if (tipo === 'Línea') {
+      main = chart.addSeries(L.LineSeries, { color: INK, lineWidth: 2, priceFormat: pf }, 0);
+      main.setData(D.velas.map(v => ({ time: v.time, value: v.close })));
+    } else {
+      main = chart.addSeries(L.AreaSeries, { lineColor: INK, topColor: 'rgba(20,33,61,0.25)', bottomColor: 'rgba(20,33,61,0.02)', lineWidth: 2, priceFormat: pf }, 0);
+      main.setData(D.velas.map(v => ({ time: v.time, value: v.close })));
+    }
+    main.priceScale().applyOptions({ mode: logOn ? 1 : 0 });
+    refrescarNiveles();
+  }
+  function refrescarNiveles() {
+    lineasPrecio.splice(0).forEach(l => { try { main.removePriceLine(l); } catch (e) {} });
+    if (D.compra) lineasPrecio.push(main.createPriceLine({ price: D.compra, color: AMBER, lineWidth: 1.5, lineStyle: 2, axisLabelVisible: true, title: 'tu compra' }));
+    if (chipsOn.sr) D.niveles.forEach(n => lineasPrecio.push(main.createPriceLine({ price: n.p, color: n.tipo === 'piso' ? GAIN : LOSS, lineWidth: 1, lineStyle: 3, axisLabelVisible: true, title: n.tipo })));
+  }
+
+  // ---------- indicadores ----------
+  const DEF = {
+    sma20: { t: 'Media 20', c: '#8E6BBF' }, sma50: { t: 'Media 50', c: '#2F7FD1' }, sma200: { t: 'Media 200', c: AMBER },
+    ema9: { t: 'EMA 9', c: '#E07BA8' }, ema21: { t: 'EMA 21', c: '#3FA796' },
+  };
+  const chipsOn = { sma20: false, sma50: true, sma200: true, ema9: false, ema21: false, bb: false, vol: true, rsi: false, macd: false, sr: false };
+  const NOMBRES = { sma20: 'Media 20', sma50: 'Media 50', sma200: 'Media 200', ema9: 'EMA 9', ema21: 'EMA 21', bb: 'Bollinger', vol: 'Volumen', rsi: 'RSI', macd: 'MACD', sr: 'Pisos y techos' };
+  function aplicarStretch() {
+    try { const ps = chart.panes(); ps.forEach((p, i) => p.setStretchFactor(i === 0 ? 3.2 : 1)); } catch (e) {}
+  }
+  function alternar(k) {
+    const on = chipsOn[k];
+    if (DEF[k]) {
+      if (on && !ind[k]) { ind[k] = chart.addSeries(L.LineSeries, { color: DEF[k].c, lineWidth: 1.5, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, title: DEF[k].t }, 0); ind[k].setData(D[k]); }
+      if (!on && ind[k]) { chart.removeSeries(ind[k]); delete ind[k]; }
+    } else if (k === 'bb') {
+      if (on && !ind.bb1) {
+        ['bb_alta', 'bb_baja'].forEach((n, i) => { const s = chart.addSeries(L.LineSeries, { color: '#8A96AA', lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }, 0); s.setData(D[n]); ind['bb' + (i + 1)] = s; });
+      }
+      if (!on && ind.bb1) { chart.removeSeries(ind.bb1); chart.removeSeries(ind.bb2); delete ind.bb1; delete ind.bb2; }
+    } else if (k === 'vol') {
+      if (on && !ind.vol) {
+        ind.vol = chart.addSeries(L.HistogramSeries, { priceFormat: { type: 'volume' }, priceScaleId: 'vol', priceLineVisible: false, lastValueVisible: false }, 0);
+        ind.vol.priceScale().applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
+        ind.vol.setData(D.vol);
+      }
+      if (!on && ind.vol) { chart.removeSeries(ind.vol); delete ind.vol; }
+    } else if (k === 'rsi') {
+      if (on && !ind.rsi) {
+        ind.rsi = chart.addSeries(L.LineSeries, { color: '#6C4AB6', lineWidth: 1.5, priceLineVisible: false, title: 'RSI', priceFormat: { type: 'price', precision: 1, minMove: 0.1 } }, chart.panes().length);
+        ind.rsi.setData(D.rsi);
+        ind.rsi.createPriceLine({ price: 70, color: MUTE, lineWidth: 1, lineStyle: 3, axisLabelVisible: false });
+        ind.rsi.createPriceLine({ price: 30, color: MUTE, lineWidth: 1, lineStyle: 3, axisLabelVisible: false });
+      }
+      if (!on && ind.rsi) { chart.removeSeries(ind.rsi); delete ind.rsi; }
+    } else if (k === 'macd') {
+      if (on && !ind.macd) {
+        const p = chart.panes().length;
+        ind.mh = chart.addSeries(L.HistogramSeries, { priceLineVisible: false, lastValueVisible: false, title: 'MACD' }, p);
+        ind.mh.setData(D.macd_hist);
+        ind.macd = chart.addSeries(L.LineSeries, { color: '#2F7FD1', lineWidth: 1.2, priceLineVisible: false, lastValueVisible: false }, p);
+        ind.macd.setData(D.macd);
+        ind.msig = chart.addSeries(L.LineSeries, { color: AMBER, lineWidth: 1.2, priceLineVisible: false, lastValueVisible: false }, p);
+        ind.msig.setData(D.macd_sen);
+      }
+      if (!on && ind.macd) { ['mh', 'macd', 'msig'].forEach(n => { chart.removeSeries(ind[n]); delete ind[n]; }); }
+    } else if (k === 'sr') { refrescarNiveles(); }
+    aplicarStretch();
+  }
+  const chipsDiv = $('chips');
+  Object.keys(NOMBRES).forEach(k => {
+    const b = document.createElement('button'); b.className = 'chip' + (chipsOn[k] ? ' on' : ''); b.textContent = NOMBRES[k]; b.dataset.k = k;
+    b.onclick = () => { chipsOn[k] = !chipsOn[k]; b.classList.toggle('on', chipsOn[k]); alternar(k); };
+    chipsDiv.appendChild(b);
+  });
+
+  // ---------- rangos ----------
+  const N = D.velas.length;
+  const seg = (t) => typeof t === 'string' ? Date.parse(t + 'T00:00:00Z') / 1000 : t;
+  const RANGOS = [['1D', 1], ['5D', 5], ['1M', 30], ['3M', 91], ['6M', 182], ['YTD', 'ytd'], ['1A', 365], ['5A', 1825], ['Todo', null]];
+  function irA(dias) {
+    const last = seg(D.velas[N - 1].time);
+    let desde = 0;
+    if (dias === 'ytd') desde = Date.UTC(new Date(last * 1000).getUTCFullYear(), 0, 1) / 1000;
+    else if (dias === 1) { const d0 = new Date(last * 1000); desde = Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth(), d0.getUTCDate()) / 1000; }
+    else if (dias) desde = last - dias * 86400;
+    let i = 0;
+    if (dias !== null) { while (i < N - 1 && seg(D.velas[i].time) < desde) i++; }
+    if (dias === null) chart.timeScale().fitContent();
+    else chart.timeScale().setVisibleLogicalRange({ from: Math.max(i - 1, -2), to: N - 1 + 6 });
+    autoescalarY();
+  }
+  function autoescalarY() { try { main.priceScale().applyOptions({ autoScale: true }); } catch (e) {} }
+  const rdiv = $('rangos');
+  let rangoPref = null; try { rangoPref = localStorage.getItem('mc_rango'); } catch (e) {}
+  if (rangoPref && RANGOS.some(r => r[0] === rangoPref)) D.rango = rangoPref;
+  RANGOS.forEach(([t, d]) => {
+    const b = document.createElement('button'); b.textContent = t; b.title = d === null ? 'Todo el historial' : 'Mostrar ' + t;
+    b.onclick = () => { [...rdiv.children].forEach(x => x.classList.remove('on')); b.classList.add('on'); try { localStorage.setItem('mc_rango', t); } catch (e) {} irA(d); };
+    rdiv.appendChild(b); if (t === D.rango) b.classList.add('on');
+  });
+
+  // ---------- gráfico y escala ----------
+  $('tipo').onchange = (e) => crearMain(e.target.value);
+  $('log').onclick = (e) => { logOn = !logOn; e.target.classList.toggle('on', logOn); main.priceScale().applyOptions({ mode: logOn ? 1 : 0 }); };
+  // rueda: zoom horizontal (como TradingView); Mayús + rueda: mover
+  cont.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const ts = chart.timeScale(), r = ts.getVisibleLogicalRange(); if (!r) return;
+    const w = r.to - r.from;
+    if (e.shiftKey) { const d = Math.sign(e.deltaY || e.deltaX) * w * 0.12; ts.setVisibleLogicalRange({ from: r.from + d, to: r.to + d }); return; }
+    const x = e.offsetX, cw = cont.clientWidth || 1;
+    const centro = r.from + (w * x) / cw, f = e.deltaY > 0 ? 1.15 : 1 / 1.15;
+    const nw = Math.max(8, Math.min(w * f, N * 3));
+    ts.setVisibleLogicalRange({ from: centro - ((centro - r.from) / w) * nw, to: centro + ((r.to - centro) / w) * nw });
+  }, { passive: false });
+  cont.addEventListener('dblclick', () => { autoescalarY(); irA(null); });
+
+  // ---------- leyenda OHLC ----------
+  const ley = $('leyenda');
+  const f2 = (x) => x.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  function leyenda(i) {
+    const v = D.velas[i]; const prev = i > 0 ? D.velas[i - 1].close : v.open;
+    const ch = (v.close / prev - 1) * 100, cl = ch >= 0 ? 'g' : 'r';
+    ley.innerHTML = `<b>${D.ticker}</b> · ${D.etiqueta} &nbsp; A <b>${f2(v.open)}</b> &nbsp; M <b>${f2(v.high)}</b> &nbsp; m <b>${f2(v.low)}</b> &nbsp; C <b class="${cl}">${f2(v.close)}</b> &nbsp; <span class="${cl}">${ch >= 0 ? '+' : ''}${ch.toFixed(2)}%</span>`;
+  }
+  leyenda(N - 1);
+  const porTiempo = new Map(D.velas.map((v, i) => [String(v.time), i]));
+
+  // ---------- dibujos ----------
+  const over = $('over'), ctx = over.getContext('2d');
+  const CLAVE = 'mc_dib_' + D.ticker + '_' + D.etiqueta;
+  let dibs = [], herr = 'cursor', ancla = null, mouse = null;
+  try { dibs = JSON.parse(localStorage.getItem(CLAVE) || '[]'); } catch (e) { dibs = []; }
+  function guardar() { try { localStorage.setItem(CLAVE, JSON.stringify(dibs)); } catch (e) {} }
+  const FIB = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
+  function pt(a) { const x = chart.timeScale().timeToCoordinate(a.t), y = main.priceToCoordinate(a.p); return (x === null || y === null) ? null : { x, y }; }
+  function dibujar() {
+    const w = cont.clientWidth, h = cont.clientHeight, dpr = window.devicePixelRatio || 1;
+    if (over.width !== w * dpr || over.height !== h * dpr) { over.width = w * dpr; over.height = h * dpr; over.style.width = w + 'px'; over.style.height = h + 'px'; }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+    let ph = h; try { ph = chart.panes()[0].getHeight(); } catch (e) {}
+    const pw = w - (chart.priceScale('right').width() || 0);
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, pw, ph); ctx.clip();
+    const lista = dibs.slice(); if (ancla && mouse && herr !== 'horiz') lista.push({ k: herr, a: ancla, b: mouse, vivo: true });
+    lista.forEach(d => {
+      ctx.lineWidth = 1.8; ctx.strokeStyle = DIB; ctx.fillStyle = 'rgba(214,51,108,0.12)'; ctx.font = '11px sans-serif'; ctx.setLineDash(d.vivo ? [4, 3] : []);
+      if (d.k === 'horiz') { const y = main.priceToCoordinate(d.a.p); if (y === null) return; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(pw, y); ctx.stroke(); ctx.fillStyle = DIB; ctx.fillText(f2(d.a.p), 6, y - 4); return; }
+      const A = pt(d.a), B = d.vivo ? { x: mouse.x, y: mouse.y } : pt(d.b); if (!A || !B) return;
+      if (d.k === 'trend') { ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke(); [A, B].forEach(q => { ctx.beginPath(); ctx.arc(q.x, q.y, 3, 0, 7); ctx.fillStyle = DIB; ctx.fill(); }); }
+      else if (d.k === 'rect') { ctx.fillRect(A.x, A.y, B.x - A.x, B.y - A.y); ctx.strokeRect(A.x, A.y, B.x - A.x, B.y - A.y); }
+      else if (d.k === 'fib') {
+        const p1 = d.a.p, p2 = d.vivo ? mouse.p : d.b.p, x0 = Math.min(A.x, B.x);
+        FIB.forEach((r, i) => {
+          const p = p2 - r * (p2 - p1), y = main.priceToCoordinate(p); if (y === null) return;
+          ctx.strokeStyle = '#8E6BBF'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(pw, y); ctx.stroke();
+          ctx.fillStyle = '#8E6BBF'; ctx.fillText((r * 100).toFixed(1) + '% · ' + f2(p), x0 + 4, y - 3);
+        });
+      }
+    });
+    ctx.restore();
+    requestAnimationFrame(dibujar);
+  }
+  requestAnimationFrame(dibujar);
+  function punto(param) {
+    if (!param.point) return null;
+    let t = param.time; if (t === undefined || t === null) { t = chart.timeScale().coordinateToTime(param.point.x); }
+    const p = main.coordinateToPrice(param.point.y);
+    if (t === null || t === undefined || p === null) return null;
+    return { t, p, x: param.point.x, y: param.point.y };
+  }
+  chart.subscribeClick((param) => {
+    if (herr === 'cursor') return;
+    const q = punto(param); if (!q) return;
+    if (herr === 'horiz') { dibs.push({ k: 'horiz', a: { t: q.t, p: q.p } }); guardar(); return; }
+    if (!ancla) { ancla = { t: q.t, p: q.p }; return; }
+    dibs.push({ k: herr, a: ancla, b: { t: q.t, p: q.p } }); ancla = null; mouse = null; guardar();
+  });
+  chart.subscribeCrosshairMove((param) => {
+    if (param.time !== undefined && porTiempo.has(String(param.time))) leyenda(porTiempo.get(String(param.time)));
+    else if (!param.point) leyenda(N - 1);
+    const q = punto(param); if (q) mouse = q;
+  });
+  document.querySelectorAll('#tools button[data-t]').forEach(b => b.onclick = () => {
+    herr = b.dataset.t; ancla = null; mouse = null;
+    document.querySelectorAll('#tools button[data-t]').forEach(x => x.classList.toggle('on', x === b));
+    cont.style.cursor = herr === 'cursor' ? '' : 'crosshair';
+  });
+  $('deshacer').onclick = () => { dibs.pop(); guardar(); };
+  $('borrar').onclick = () => { dibs = []; ancla = null; guardar(); };
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { ancla = null; mouse = null; document.querySelector('#tools button[data-t="cursor"]').click(); } });
+
+  $('pie').textContent = 'Rueda del mouse: acercar o alejar · Arrastrar: mover · Doble clic: ver todo · Mayús + rueda: desplazar · Esc: salir del dibujo. Los dibujos se guardan en este navegador para cada acción e intervalo. Datos de yfinance (no oficial, ~15 min de demora). Arriba: tamaño de cada vela. Abajo: cuánta historia ver.';
+
+  crearMain('Velas');
+  ['sma20', 'sma50', 'sma200', 'ema9', 'ema21', 'bb', 'vol', 'rsi', 'macd'].forEach(k => { if (chipsOn[k]) alternar(k); });
+  const rb = [...rdiv.children].find(b => b.textContent === D.rango);
+  const inicial = () => { if (rb) rb.click(); else irA(365); };
+  inicial(); setTimeout(inicial, 120); setTimeout(inicial, 500);
+})();
+</script>
+</body></html>

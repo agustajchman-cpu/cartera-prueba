@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+data/cache_precarga/
+data/respaldo_datos.json
+data/oportunidades_historial.csv
+.env
+.streamlit/secrets.toml
