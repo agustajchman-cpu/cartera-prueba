@@ -36,6 +36,8 @@ INK, GAIN, LOSS, AMBER, MUTE = ('#14213D', '#0F8B6D', '#D64550', '#C77D0A', '#6B
 st.set_page_config(page_title='Mi cartera', page_icon=str(RAIZ / 'assets' / 'icono.png'), layout='wide')
 import os
 LOCAL = False
+import web_leer
+CARTEL_WEB = web_leer.entrar()
 st.markdown(f"""\n<style>\n@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');\nhtml, body, [class*="css"], .stApp, button, input, textarea {{ font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important; }}\n[data-testid="stToolbar"], [data-testid="stDecoration"], footer, #MainMenu {{ display: none !important; }}\n.block-container {{ padding-top: 3.6rem; padding-bottom: 3rem; max-width: 1500px; }}\nh1, h2, h3 {{ letter-spacing: -0.02em; color: {INK}; }}\n.top {{ display:flex; justify-content:space-between; align-items:baseline; gap:1rem; flex-wrap:wrap; }}\n.top h1 {{ font-size: 1.7rem; font-weight: 800; margin: 0; padding: 0; }}\n.top .sub {{ color:{MUTE}; font-size:.85rem; }}\n.band {{ display:grid; grid-template-columns: 1.4fr 1fr 1fr 1fr .8fr; border-top:3px solid {INK}; margin:.9rem 0 1.1rem; background:#fff; }}\n.band > div {{ padding:.9rem 1.1rem; border-right:1px solid #DCE1E8; }}\n.band > div:last-child {{ border-right:none; }}\n.band .k {{ color:{MUTE}; font-size:.8rem; font-weight:500; }}\n.band .v {{ font-size:1.9rem; font-weight:800; line-height:1.15; font-variant-numeric: tabular-nums; }}\n.band .s {{ font-size:.85rem; font-weight:600; font-variant-numeric: tabular-nums; }}\n.g {{ color:{GAIN}; }} .r {{ color:{LOSS}; }} .a {{ color:{AMBER}; }} .m {{ color:{MUTE}; }}\n.look h4 {{ margin:.1rem 0 .6rem; font-size:1.05rem; font-weight:800; }}\n.look .it {{ padding:.55rem 0; border-top:1px solid #DCE1E8; font-size:.9rem; line-height:1.35; }}\n.look .it b {{ font-weight:700; }}\n.look .ic {{ display:inline-block; width:1.1rem; font-weight:800; }}\n.stTabs [data-baseweb="tab-list"] {{ gap: 1.6rem; border-bottom:1px solid #CBD2DC; }}\n.stTabs [data-baseweb="tab"] {{ font-weight:700; font-size:1rem; padding:.5rem 0; }}\n[data-testid="stDataFrame"] {{ border:1px solid #DCE1E8; }}\n@media (max-width: 900px) {{ .band {{ grid-template-columns: 1fr 1fr; }} }}\n</style>\n""", unsafe_allow_html=True)
 
 def n(x, dec=2):
@@ -68,7 +70,7 @@ try:
 except Exception as e:
     st.error(f'No pude leer data/posiciones.csv: {e}')
     st.stop()
-st.info('Prueba: la cartera de esta página es inventada.')
+st.info(CARTEL_WEB)
 todos = tuple(sorted(base['ticker'].unique()))
 pr = dm.precios(todos)
 errores = pr.pop('_errores', {})
@@ -91,6 +93,7 @@ with a2.popover('Filtros', width='stretch'):
 if a3.button('Actualizar precios', width='stretch'):
     st.cache_data.clear()
     gd.olvidar_precios()
+    web_leer.olvidar()
     st.rerun()
 if errores:
     st.warning('Sin datos para: ' + ', '.join((f'{t} ({m})' for t, m in errores.items())) + '. No entran en los totales.')

@@ -1,22 +1,24 @@
 cuenta,ticker,nombre,tipo,fecha_compra,cantidad,costo_total_usd,precio_compra
-Cuenta 1,AXP,AXP,Acción,2026-01-15,10,1500,150
-Cuenta 2,AMGN,AMGN,Acción,2026-02-15,10,1500,150
-Cuenta 1,BA,BA,Acción,2026-03-15,10,1500,150
-Cuenta 2,CAT,CAT,Acción,2026-04-15,10,1500,150
-Cuenta 1,CRM,CRM,Acción,2026-05-15,10,1500,150
-Cuenta 2,CVX,CVX,Acción,2026-06-15,10,1500,150
-Cuenta 1,DIS,DIS,Acción,2026-07-15,10,1500,150
-Cuenta 2,GS,GS,Acción,2026-08-15,10,1500,150
-Cuenta 1,HD,HD,Acción,2026-09-15,10,1500,150
-Cuenta 2,HON,HON,Acción,2026-01-15,10,1500,150
-Cuenta 1,IBM,IBM,Acción,2026-02-15,10,1500,150
-Cuenta 2,JNJ,JNJ,Acción,2026-03-15,10,1500,150
-Cuenta 1,KO,KO,Acción,2026-04-15,10,1500,150
-Cuenta 2,MMM,MMM,Acción,2026-05-15,10,1500,150
-Cuenta 1,MRK,MRK,Acción,2026-06-15,10,1500,150
-Cuenta 2,NKE,NKE,Acción,2026-07-15,10,1500,150
-Cuenta 1,PG,PG,Acción,2026-08-15,10,1500,150
-Cuenta 2,TRV,TRV,Acción,2026-09-15,10,1500,150
-Cuenta 1,VZ,VZ,Acción,2026-01-15,10,1500,150
-Cuenta 2,WMT,WMT,Acción,2026-02-15,10,1500,150
-Cuenta 1,VTI,VTI,ETF,2026-03-16,10,3000,300
+Cuenta 1,AMZN,Amazon.com Inc,Acción,2021-07-08,40,8000,200.00
+Cuenta 1,AVGO,Broadcom Inc,Acción,2026-06-08,25,9972,398.88
+Cuenta 1,MCD,McDonald's Corp,Acción,2026-07-23,30,7993,266.43
+Cuenta 1,MELI,MercadoLibre Inc,Acción,2026-09-14,4,7676,1919.00
+Cuenta 1,MSFT,Microsoft Corp,Acción,2024-07-19,35,15018,429.09
+Cuenta 1,NU,Nu Holdings Ltd,Acción,2026-03-19,320,4591,14.35
+Cuenta 1,UBER,Uber Technologies Inc,Acción,2026-08-24,100,7973,79.73
+Cuenta 1,V,Visa Inc,Acción,2026-07-07,28,9959,355.68
+Cuenta 1,VIST,Vista Energy,Acción,2025-09-23,130,5071,39.01
+Cuenta 1,XLV,Health Care Select Sector SPDR Fund,ETF,2026-07-27,60,9899,164.98
+Cuenta 1,SPY,SPDR S&P 500 ETF Trust,ETF,2023-05-09,17,8975,527.94
+Cuenta 1,VEU,Vanguard FTSE All-World ex-US ETF,ETF,2026-07-23,120,9908,82.57
+Cuenta 1,VTI,Vanguard Total Stock Market ETF,ETF,2026-07-23,27,9940,368.15
+Cuenta 2,AAPL,Apple Inc,Acción,2024-02-26,38,6933.36,182.46
+Cuenta 2,BAC,Bank of America Corp,Acción,2026-06-05,2134,130125.06,60.98
+Cuenta 2,CSCO,Cisco Systems Inc,Acción,2026-07-02,820,91424.46,111.49
+Cuenta 2,GOOGL,Alphabet Inc (Clase A),Acción,2023-03-06,42,4058.11,96.62
+Cuenta 2,META,Meta Platforms Inc,Acción,2023-09-07,17,5200.33,305.90
+Cuenta 2,MSFT,Microsoft Corp,Acción,2023-01-13,24,5729.38,238.72
+Cuenta 2,MU,Micron Technology Inc,Acción,2026-10-08,10,10393.74,1039.37
+Cuenta 2,NVDA,NVIDIA Corp,Acción,2021-12-28,61,1849.37,30.32
+Cuenta 2,QQQ,Invesco QQQ Trust,ETF,2021-10-27,36,14872.43,413.12
+Cuenta 2,TSM,Taiwan Semiconductor Manufacturing Co (ADR),Acción,2024-03-15,35,4792.35,136.92
