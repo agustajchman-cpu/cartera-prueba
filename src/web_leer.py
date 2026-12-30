@@ -138,7 +138,7 @@ def entrar() -> str:
     sec = _secretos()
     if sec is None:
         _copiar(INVENTADOS, [p.name for p in INVENTADOS.iterdir()])
-        return "Prueba: la cartera de esta página es inventada."
+        return f"Prueba: la cartera de esta página es inventada. Versión {(RAIZ / 'version.txt').read_text().strip()}."
     if len(str(sec.get("clave", ""))) < 10 or not (sec.get("llave") or sec.get("repo")):
         st.error("La web todavía no está configurada.")
         st.stop()

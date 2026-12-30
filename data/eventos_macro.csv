@@ -1,7 +1,0 @@
-fecha,hora_ny,tipo,evento,importancia,fuente,verificado_el
-2026-12-04,08:30,empleo,Informe de empleo de EE.UU. (noviembre),3,bls.gov/schedule/news_release/empsit.htm,2026-11-25
-2026-12-08,,tasas,Reserva Federal (FOMC): primer día de reunión,2,federalreserve.gov/monetarypolicy/fomccalendars.htm,2026-11-25
-2026-12-09,,tasas,Reserva Federal (FOMC): decisión de tasas y proyecciones económicas,3,federalreserve.gov/monetarypolicy/fomccalendars.htm,2026-11-25
-2026-12-10,08:30,inflacion,Inflación de EE.UU. - CPI (noviembre),3,bls.gov/schedule/news_release/cpi.htm,2026-11-25
-2027-01-08,08:30,empleo,Informe de empleo de EE.UU. (diciembre),3,bls.gov/schedule/news_release/empsit.htm,2026-11-25
-2027-01-13,08:30,inflacion,Inflación de EE.UU. - CPI (diciembre),3,bls.gov/schedule/news_release/cpi.htm,2026-11-25
