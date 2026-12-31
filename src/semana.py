@@ -85,6 +85,13 @@ def cargar_csv(ruta: Path) -> list[dict]:
 
 def _uno(t: str) -> tuple[str, dt.date | None]:
     try:
+        import datos as dm
+        r = (dm.copias('ficha').get(t) or {'v': {}})['v'].get('reporte')
+        if r and dt.date.fromisoformat(str(r)[:10]) >= dt.date.today():
+            return (t, dt.date.fromisoformat(str(r)[:10]))
+    except Exception:
+        pass
+    try:
         import yfinance as yf
         c = yf.Ticker(t).calendar
         fechas = c.get('Earnings Date') if isinstance(c, dict) else None

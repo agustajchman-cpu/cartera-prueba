@@ -1,4 +1,5 @@
 from __future__ import annotations
+import os
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -35,6 +36,9 @@ def precios(tickers: tuple[str, ...]) -> dict:
 
 @st.cache_data(ttl=86400, show_spinner=False)
 def nombre_actual(ticker: str) -> str | None:
+    c = copias('ficha').get(ticker)
+    if c and (c['v'].get('info') or {}).get('longName'):
+        return c['v']['info']['longName']
     try:
         info = yf.Ticker(ticker).info
         return info.get('longName') or info.get('shortName')
@@ -144,6 +148,20 @@ def _json_ok(x):
     except Exception:
         return str(x)
 DIAS_COPIA = 7
+COPIA_PRIMERO = os.environ.get('MI_CARTERA_COPIA_PRIMERO') == '1'
+DIAS_COPIA_WEB = 15
+
+def copias(tipo: str) -> dict:
+    if not COPIA_PRIMERO:
+        return {}
+    try:
+        desde = (_dt.date.today() - _dt.timedelta(days=DIAS_COPIA_WEB)).isoformat()
+        return {t: c for t, c in _json.loads(_RESPALDO.read_text(encoding='utf-8')).get(tipo, {}).items() if c['fecha'] >= desde}
+    except Exception:
+        return {}
+
+def _sumar_copias(res: dict, cop: dict, tickers) -> dict:
+    return res | {t: dict(cop[t]['v'], _respaldo=cop[t]['fecha']) for t in tickers if t in cop}
 
 def respaldar(tipo: str, res: dict, bueno, quitar=(), marcar=None, secundaria=None) -> tuple[dict, list[str]]:
     hoy = _dt.date.today().isoformat()
@@ -264,9 +282,10 @@ def _calidad_g(ticker: str) -> tuple[str, dict]:
     return _calidad(ticker)
 
 def calidad(tickers: tuple[str, ...]) -> dict:
+    cop = copias('calidad')
     with ThreadPoolExecutor(max_workers=6) as ex:
-        res, _ = respaldar('calidad', dict(ex.map(_calidad_g, tickers)), bool, secundaria=_sec_calidad)
-    return res
+        res, _ = respaldar('calidad', dict(ex.map(_calidad_g, [t for t in tickers if t not in cop])), bool, secundaria=_sec_calidad)
+    return _sumar_copias(res, cop, tickers)
 
 def _fila(df, nombres: tuple[str, ...], n: int) -> list[float]:
     try:
@@ -320,9 +339,10 @@ def _estados_g(ticker: str) -> tuple[str, dict]:
     return _estados(ticker)
 
 def estados_financieros(tickers: tuple[str, ...]) -> dict:
+    cop = copias('estados')
     with ThreadPoolExecutor(max_workers=6) as ex:
-        res, _ = respaldar('estados', dict(ex.map(_estados_g, tickers)), lambda v: bool(v.get('ingresos') or v.get('activos')), secundaria=_sec_estados)
-    return res
+        res, _ = respaldar('estados', dict(ex.map(_estados_g, [t for t in tickers if t not in cop])), lambda v: bool(v.get('ingresos') or v.get('activos')), secundaria=_sec_estados)
+    return _sumar_copias(res, cop, tickers)
 
 def _ficha(ticker: str) -> tuple[str, dict]:
     try:
@@ -355,16 +375,29 @@ def _ficha_vieja(v: dict, viejo: dict) -> dict:
 def _ficha_g(ticker: str) -> tuple[str, dict]:
     return _ficha(ticker)
 
+@gd.en_disco('precio', bueno=lambda v: 'hist' in v[1])
+def _ficha_precios(ticker: str) -> tuple[str, dict]:
+    try:
+        h = _historia(ticker)
+        return (ticker, {'hist': h, 'reporte': None} if len(h) >= 60 else {'error': f'historial corto ({len(h)} días)'})
+    except Exception as e:
+        return (ticker, {'error': str(e)[:100]})
+
 def fichas(tickers: tuple[str, ...]) -> dict:
+    cop = copias('ficha')
     with ThreadPoolExecutor(max_workers=6) as ex:
-        res = dict(ex.map(_ficha_g, tickers))
+        res = dict(ex.map(_ficha_g, [t for t in tickers if t not in cop]))
+        con_copia = {t: _ficha_vieja(v, cop[t]) if 'hist' in v else v for t, v in ex.map(_ficha_precios, [t for t in tickers if t in cop])}
     con_hist = {t: v for t, v in res.items() if 'hist' in v}
     con_hist, _ = respaldar('ficha', con_hist, lambda v: _info_buena(v.get('info') or {}), quitar=('hist',), marcar=_ficha_vieja, secundaria=_sec_ficha)
     res.update(con_hist)
-    return res
+    return res | con_copia
 
 @st.cache_data(ttl=86400, show_spinner=False)
 def sector_de(ticker: str) -> str:
+    c = copias('ficha').get(ticker)
+    if c and (c['v'].get('info') or {}).get('sector'):
+        return c['v']['info']['sector']
     try:
         i = yf.Ticker(ticker).info
         if i.get('quoteType') == 'ETF':

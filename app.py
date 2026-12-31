@@ -4,6 +4,7 @@ os.environ.setdefault("TZ", "Europe/Madrid")
 if hasattr(time, "tzset"):
     time.tzset()
 os.environ.setdefault("MI_CARTERA_PRECARGA", "0")
+os.environ.setdefault("MI_CARTERA_COPIA_PRIMERO", "1")
 import datetime as dt
 import sys
 from pathlib import Path
@@ -507,7 +508,9 @@ def aviso_fuentes(fs: list) -> None:
     cop = {f_['ticker']: f_['info'].get('_respaldo') or f_['fin'].get('_respaldo') for f_ in fs if f_['ticker'] not in sec and (f_['info'].get('_respaldo') or f_['fin'].get('_respaldo'))}
     if sec:
         st.info(f"Yahoo no respondió para {', '.join(sec)}: sus datos salen de la SEC (balances oficiales) y Nasdaq (estimaciones de analistas). Coinciden con Yahoo en lo importante, pero no tienen «ganancia que no es del negocio» y la ganancia esperada puede diferir hasta un 15%.")
-    if cop:
+    if cop and dm.COPIA_PRIMERO:
+        st.caption(f'Balances y estimaciones: copia del {dt.date.fromisoformat(min(cop.values())):%d-%m-%Y}. Los precios sí son de hoy.')
+    elif cop:
         st.info('Yahoo no respondió para ' + ', '.join((f'{t} (copia del {dt.date.fromisoformat(d_):%d-%m})' for t, d_ in cop.items())) + ': se muestran los últimos datos buenos guardados. Los precios sí son de hoy.')
 
 def evaluar_filas(lista: pd.DataFrame) -> tuple[list, list]:
